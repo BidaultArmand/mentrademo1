@@ -1,0 +1,30 @@
+# Dependencies
+**/node_modules/
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+
+# Build outputs
+**/dist/
+**/.next/
+**/build/
+
+# Environment files (keep .env.example)
+**/.env
+!**/.env.example
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Logs
+*.log
+npm-debug.log*
+
+# Supabase local
+**/supabase/.branches/
+**/supabase/.temp/
