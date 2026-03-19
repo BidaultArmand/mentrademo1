@@ -91,7 +91,7 @@ export function VoiceTest() {
         await conversation.startSession({
           agentId,
           overrides: { agent: { prompt: { prompt: contextPrompt } } },
-        });
+        } as Parameters<typeof conversation.startSession>[0]);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

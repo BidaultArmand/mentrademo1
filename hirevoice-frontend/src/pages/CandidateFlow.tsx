@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { CheckCircle, Mic, MessageSquare, ChevronRight, Loader2 } from 'lucide-react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { CheckCircle, Mic, MessageSquare, ChevronRight, Loader2, ArrowRight } from 'lucide-react'
 import { ChatInterview } from '../components/ChatInterview'
 import { VoiceInterview } from '../components/VoiceInterview'
-import { startInterview, getVoiceSignedUrl } from '../lib/api'
+import { startInterview } from '../lib/api'
 
 type Step = 'welcome' | 'chat' | 'transition' | 'voice' | 'done' | 'rejected'
 
@@ -147,7 +147,9 @@ function WelcomeStep({ onStart }: { onStart: (info: CandidateInfo) => void }) {
 }
 
 // ---- Step: Transition ----
-function TransitionStep({ passed, name, onContinue }: { passed: boolean; name: string; onContinue: () => void }) {
+function TransitionStep({ passed, name }: { passed: boolean; name: string }) {
+  const navigate = useNavigate()
+
   if (!passed) {
     return (
       <div className="flex flex-col items-center justify-center px-6 py-16 min-h-screen text-center">
@@ -155,10 +157,16 @@ function TransitionStep({ passed, name, onContinue }: { passed: boolean; name: s
           <span className="text-3xl">🙏</span>
         </div>
         <h2 className="text-xl mb-3" style={{ color: '#2B3A4E' }}>Merci {name} !</h2>
-        <p className="text-sm leading-relaxed" style={{ color: '#6B7280', maxWidth: 320 }}>
+        <p className="text-sm leading-relaxed mb-8" style={{ color: '#6B7280', maxWidth: 320 }}>
           Nous avons bien reçu votre candidature. Nous la conserverons dans nos dossiers et reviendrons vers vous si un poste correspondant se libère.
         </p>
-        <p className="text-xs mt-6" style={{ color: '#9CA3AF' }}>Vous pouvez fermer cette page.</p>
+        <button
+          onClick={() => navigate('/espace-candidat')}
+          className="flex items-center gap-2 px-6 py-3 rounded-[10px] text-sm font-medium text-white transition-opacity hover:opacity-90"
+          style={{ backgroundColor: '#1B5E4B' }}
+        >
+          Voir mon espace candidat <ArrowRight size={15} />
+        </button>
       </div>
     )
   }
@@ -171,28 +179,15 @@ function TransitionStep({ passed, name, onContinue }: { passed: boolean; name: s
       <h2 className="text-xl mb-2" style={{ color: '#2B3A4E' }}>Très bien, {name} !</h2>
       <p className="text-sm mb-2 font-medium" style={{ color: '#1B5E4B' }}>Screening réussi ✓</p>
       <p className="text-sm leading-relaxed mb-8" style={{ color: '#6B7280', maxWidth: 320 }}>
-        Vous allez maintenant passer un court entretien vocal avec notre assistant. Trouvez un endroit calme et assurez-vous d'avoir votre micro activé.
+        Votre candidature a été pré-sélectionnée. Rendez-vous dans votre espace candidat pour passer l'entretien vocal quand vous êtes prêt.
       </p>
-      <div
-        className="rounded-[12px] p-4 mb-8 text-left max-w-xs w-full"
-        style={{ backgroundColor: '#E8F5EC', border: '0.5px solid #D1FAE5' }}
-      >
-        <p className="text-xs font-semibold mb-2 flex items-center gap-1.5" style={{ color: '#065F46' }}>
-          <Mic size={13} /> Conseils pour l'entretien vocal
-        </p>
-        <ul className="text-xs space-y-1" style={{ color: '#065F46' }}>
-          <li>• Parlez clairement et à un rythme normal</li>
-          <li>• Attendez que l'assistant ait fini de parler</li>
-          <li>• Prenez le temps de réfléchir avant de répondre</li>
-        </ul>
-      </div>
       <button
-        onClick={onContinue}
-        className="flex items-center gap-2 px-6 py-3 rounded-[10px] text-sm font-medium text-white transition-opacity hover:opacity-90"
-        style={{ backgroundColor: '#1B5E4B' }}
+        onClick={() => navigate('/espace-candidat')}
+        className="flex items-center gap-2 px-6 py-3 rounded-[10px] text-sm font-semibold text-white transition-opacity hover:opacity-90"
+        style={{ backgroundColor: '#D97706' }}
       >
         <Mic size={16} />
-        Passer à l'entretien vocal
+        Accéder à mon espace — démarrer l'entretien vocal
       </button>
     </div>
   )
@@ -200,6 +195,7 @@ function TransitionStep({ passed, name, onContinue }: { passed: boolean; name: s
 
 // ---- Step: Done ----
 function DoneStep({ name }: { name: string }) {
+  const navigate = useNavigate()
   return (
     <div className="flex flex-col items-center justify-center px-6 py-16 min-h-screen text-center">
       <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6" style={{ backgroundColor: '#E8F5EC' }}>
@@ -210,18 +206,13 @@ function DoneStep({ name }: { name: string }) {
       <p className="text-sm leading-relaxed mb-8" style={{ color: '#6B7280', maxWidth: 320 }}>
         Nous reviendrons vers vous rapidement. Vous recevrez une réponse par email dans les prochains jours.
       </p>
-      <div className="flex flex-col gap-2 items-start max-w-xs w-full">
-        {[
-          { label: 'Questions écrites', done: true },
-          { label: 'Entretien vocal', done: true },
-        ].map(step => (
-          <div key={step.label} className="flex items-center gap-2">
-            <CheckCircle size={18} color="#10B981" />
-            <span className="text-sm" style={{ color: '#2B3A4E' }}>{step.label}</span>
-          </div>
-        ))}
-      </div>
-      <p className="text-xs mt-8" style={{ color: '#9CA3AF' }}>Vous pouvez fermer cette page.</p>
+      <button
+        onClick={() => navigate('/espace-candidat')}
+        className="flex items-center gap-2 px-6 py-3 rounded-[10px] text-sm font-medium text-white transition-opacity hover:opacity-90"
+        style={{ backgroundColor: '#1B5E4B' }}
+      >
+        Voir mon espace candidat <ArrowRight size={15} />
+      </button>
     </div>
   )
 }
@@ -232,7 +223,7 @@ export function CandidateFlow() {
   const [step, setStep] = useState<Step>('welcome')
   const [interviewId, setInterviewId] = useState<string>('')
   const [firstMessage, setFirstMessage] = useState<string>('')
-  const [signedUrl, setSignedUrl] = useState<string>('')
+
   const [candidateInfo, setCandidateInfo] = useState<CandidateInfo | null>(null)
   const [startError, setStartError] = useState<string>('')
 
@@ -253,15 +244,6 @@ export function CandidateFlow() {
     }
   }
 
-  async function handleTransitionToVoice() {
-    try {
-      const urlRes = await getVoiceSignedUrl(interviewId)
-      setSignedUrl(urlRes.signed_url)
-    } catch {
-      // Non-fatal: VoiceInterview will fall back to agentId from env
-    }
-    setStep('voice')
-  }
 
   function handleScreeningComplete(passed: boolean) {
     if (passed) {
@@ -317,11 +299,11 @@ export function CandidateFlow() {
   }
 
   if (step === 'rejected') {
-    return <TransitionStep passed={false} name={name} onContinue={() => {}} />
+    return <TransitionStep passed={false} name={name} />
   }
 
   if (step === 'transition') {
-    return <TransitionStep passed={true} name={name} onContinue={handleTransitionToVoice} />
+    return <TransitionStep passed={true} name={name} />
   }
 
   if (step === 'voice') {
@@ -341,8 +323,7 @@ export function CandidateFlow() {
             <VoiceInterview
               interviewId={interviewId}
               candidateName={name}
-              signedUrl={signedUrl || undefined}
-              agentId={!signedUrl ? import.meta.env.VITE_ELEVENLABS_AGENT_ID : undefined}
+              agentId={import.meta.env.VITE_ELEVENLABS_AGENT_ID}
               onComplete={() => setStep('done')}
             />
           </div>

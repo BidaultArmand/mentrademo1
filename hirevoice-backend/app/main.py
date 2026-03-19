@@ -1,7 +1,7 @@
 import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import interviews, companies
+from app.routers import interviews, companies, candidates
 
 logging.basicConfig(
     level=logging.INFO,
@@ -20,6 +20,10 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:5175",
+        "http://localhost:5176",
+        "http://localhost:5177",
         "http://localhost:3000",
     ],
     allow_credentials=True,
@@ -30,6 +34,7 @@ app.add_middleware(
 # ── Routers ───────────────────────────────────────────────────────────────────
 app.include_router(interviews.router)
 app.include_router(companies.router)
+app.include_router(candidates.router)
 
 
 # ── Health ────────────────────────────────────────────────────────────────────

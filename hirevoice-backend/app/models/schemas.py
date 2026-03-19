@@ -134,6 +134,78 @@ class DashboardResponse(BaseModel):
     candidates: list[DashboardCandidate]
 
 
+# ── Candidate Auth ────────────────────────────────────────────────────────────
+
+class CandidateAuthRequest(BaseModel):
+    email: EmailStr
+
+
+class CandidateAuthResponse(BaseModel):
+    token: str
+    candidate: "CandidateBrief"
+
+
+class CandidateBrief(BaseModel):
+    id: str
+    full_name: str
+    email: str
+
+
+class CandidateMe(BaseModel):
+    id: str
+    full_name: str
+    email: str
+    created_at: datetime
+
+
+# ── Candidate Interview List ───────────────────────────────────────────────────
+
+class InterviewConfigBrief(BaseModel):
+    job_title: str
+    company_name: str
+
+
+class CandidateInterviewItem(BaseModel):
+    id: str
+    status: InterviewStatus
+    config: InterviewConfigBrief
+    screening_score: Optional[float] = None
+    voice_score: Optional[float] = None
+    total_score: Optional[float] = None
+    created_at: datetime
+    completed_at: Optional[datetime] = None
+    current_step: str
+    can_start_voice: bool
+
+
+class CandidateInterviewsResponse(BaseModel):
+    interviews: list[CandidateInterviewItem]
+
+
+class CandidateInterviewDetail(CandidateInterviewItem):
+    chat_summary: Optional[str] = None
+    screening_feedback: Optional[str] = None
+    voice_available: bool
+    voice_signed_url: Optional[str] = None
+
+
+# ── Voice Session ──────────────────────────────────────────────────────────────
+
+class VoiceSessionResponse(BaseModel):
+    signed_url: str
+    interview_id: str
+
+
+class VoiceCompleteByConversationRequest(BaseModel):
+    conversation_id: str
+
+
+class VoiceCompleteByConversationResponse(BaseModel):
+    status: str
+    voice_score: float
+    total_score: float
+
+
 # ── ElevenLabs ────────────────────────────────────────────────────────────────
 
 class SignedUrlResponse(BaseModel):

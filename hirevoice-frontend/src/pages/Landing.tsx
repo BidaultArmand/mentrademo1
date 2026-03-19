@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, BarChart2 } from 'lucide-react'
+import { ArrowRight, BarChart2, ClipboardList } from 'lucide-react'
 
 export function Landing() {
   const navigate = useNavigate()
@@ -54,6 +54,14 @@ export function Landing() {
           >
             <BarChart2 size={16} />
             Espace recruteur
+          </button>
+          <button
+            onClick={() => navigate('/espace-candidat')}
+            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-[10px] text-sm font-medium transition-opacity hover:opacity-90"
+            style={{ backgroundColor: '#fff', color: '#2B3A4E', border: '0.5px solid #E5E7EB' }}
+          >
+            <ClipboardList size={16} />
+            Suivre ma candidature
           </button>
         </div>
       </div>

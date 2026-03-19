@@ -237,3 +237,107 @@ def calculate_total(screening_score: float, voice_score: float) -> float:
         + voice_score * settings.voice_weight
     )
     return round(min(100.0, max(0.0, total)), 2)
+
+
+async def generate_report(interview_id: str) -> dict:
+    """
+    Generate a structured AI report for the recruiter.
+    Combines screening breakdown + voice analysis into a decision summary.
+    """
+    db = get_supabase()
+    settings = get_settings()
+    client = AsyncAnthropic(api_key=settings.anthropic_api_key)
+
+    # Load interview
+    row = (
+        db.table("interviews")
+        .select("*, interview_configs(*), candidates(*)")
+        .eq("id", interview_id)
+        .single()
+        .execute()
+    )
+    if not row.data:
+        raise ValueError(f"Interview {interview_id} not found")
+
+    iv = row.data
+    candidate = iv.get("candidates") or {}
+    config = iv.get("interview_configs") or {}
+    screening_score = iv.get("screening_score")
+    voice_score = iv.get("voice_score")
+    score_breakdown = iv.get("score_breakdown") or []
+    voice_transcript = iv.get("voice_transcript") or ""
+    status = iv.get("status", "screening")
+
+    # Build screening section
+    screening_section = ""
+    if score_breakdown:
+        lines = []
+        for b in score_breakdown:
+            lines.append(
+                f"- {b.get('question_text', '?')} → {b.get('score', 0)}/100"
+                f"{' : ' + b['feedback'] if b.get('feedback') else ''}"
+            )
+        screening_section = "\n".join(lines)
+    elif screening_score is not None:
+        screening_section = f"Score global : {screening_score}/100"
+
+    # Build voice section
+    voice_section = ""
+    if voice_transcript:
+        voice_section = f"\n## Transcription entretien vocal\n{voice_transcript[:2000]}"
+
+    decision_label = {
+        "completed": "retenu",
+        "voice": "en cours d'évaluation vocale",
+        "rejected": "non retenu",
+        "screening": "en cours de screening",
+    }.get(status, status)
+
+    prompt = f"""Tu es un agent RH expert. Analyse ce profil candidat et rédige un compte-rendu concis pour le recruteur.
+
+## Candidat
+Nom : {candidate.get('full_name', '?')}
+Poste : {config.get('job_title', '?')}
+Statut : {decision_label}
+Score screening : {screening_score}/100 (seuil : 60)
+Score vocal : {voice_score}/100 (si disponible)
+
+## Évaluation screening par question
+{screening_section or "Non disponible"}
+{voice_section}
+
+## Instructions
+Génère un rapport JSON avec EXACTEMENT cette structure (sans markdown) :
+{{
+  "decision": "{decision_label}",
+  "summary": "2-3 phrases max pour le recruteur : pourquoi ce profil est retenu/refusé, points forts, points faibles.",
+  "screening_highlights": [
+    {{"question": "texte court", "score": 0, "verdict": "phrase courte"}}
+  ],
+  "voice_analysis": {{
+    "comment": "1-2 phrases sur la prestation orale (si transcript disponible, sinon null)",
+    "strengths": ["point fort 1", "point fort 2"],
+    "improvements": ["point faible 1"]
+  }},
+  "recommendation": "Phrase d'action pour le recruteur (ex: 'Planifier un entretien manager' ou 'Écarter du processus')"
+}}
+"""
+
+    response = await client.messages.create(
+        model="claude-sonnet-4-20250514",
+        max_tokens=1024,
+        messages=[{"role": "user", "content": prompt}],
+    )
+
+    raw = response.content[0].text.strip()
+    if raw.startswith("```"):
+        raw = raw.split("```")[1]
+        if raw.startswith("json"):
+            raw = raw[4:]
+
+    report = json.loads(raw)
+    report["candidate_name"] = candidate.get("full_name", "")
+    report["screening_score"] = screening_score
+    report["voice_score"] = voice_score
+    report["status"] = status
+    return report

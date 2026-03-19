@@ -130,3 +130,109 @@ export interface DashboardData {
 export function getDashboard(companyId: string): Promise<DashboardData> {
   return request(`/api/v1/companies/${companyId}/dashboard`)
 }
+
+export interface InterviewReport {
+  decision: string
+  summary: string
+  screening_highlights: Array<{ question: string; score: number; verdict: string }>
+  voice_analysis: {
+    comment: string | null
+    strengths: string[]
+    improvements: string[]
+  } | null
+  recommendation: string
+  candidate_name: string
+  screening_score: number | null
+  voice_score: number | null
+  status: string
+}
+
+export function getInterviewReport(interviewId: string): Promise<InterviewReport> {
+  return request(`/api/v1/interviews/${interviewId}/report`)
+}
+
+// ── Candidate Auth ─────────────────────────────────────────────────────────────
+
+export interface Candidate {
+  id: string
+  full_name: string
+  email: string
+}
+
+export interface CandidateAuthResponse {
+  token: string
+  candidate: Candidate
+}
+
+export function candidateLogin(email: string): Promise<CandidateAuthResponse> {
+  return request('/api/v1/candidates/auth', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+}
+
+// ── Candidate Interviews ───────────────────────────────────────────────────────
+
+export interface CandidateInterview {
+  id: string
+  status: 'screening' | 'voice' | 'completed' | 'rejected'
+  config: { job_title: string; company_name: string }
+  current_step: 'screening' | 'screening_review' | 'voice_ready' | 'voice_done' | 'completed' | 'rejected'
+  screening_score: number | null
+  voice_score: number | null
+  total_score: number | null
+  can_start_voice: boolean
+  created_at: string
+  completed_at: string | null
+}
+
+export interface CandidateInterviewDetail extends CandidateInterview {
+  chat_summary: string | null
+  screening_feedback: string | null
+  voice_available: boolean
+  voice_signed_url: string | null
+}
+
+export async function getCandidateInterviews(token: string): Promise<CandidateInterview[]> {
+  const data = await request<{ interviews: CandidateInterview[] }>('/api/v1/candidates/me/interviews', {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  return data.interviews
+}
+
+export function getCandidateInterviewDetail(token: string, id: string): Promise<CandidateInterviewDetail> {
+  return request(`/api/v1/candidates/me/interviews/${id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
+// ── Candidate Voice ────────────────────────────────────────────────────────────
+
+export interface VoiceSessionResponse {
+  signed_url: string
+}
+
+export interface VoiceCompleteResponse {
+  status: string
+  voice_score: number
+  total_score: number
+}
+
+export function getVoiceSession(token: string, interviewId: string): Promise<VoiceSessionResponse> {
+  return request(`/api/v1/candidates/me/interviews/${interviewId}/voice-session`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
+export function completeVoiceInterview(
+  token: string,
+  interviewId: string,
+  conversationId: string
+): Promise<VoiceCompleteResponse> {
+  return request(`/api/v1/candidates/me/interviews/${interviewId}/voice-complete`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ conversation_id: conversationId }),
+  })
+}

@@ -57,7 +57,7 @@ async def start_interview(body: InterviewStartRequest):
         .execute()
     )
 
-    if candidate_row.data:
+    if candidate_row and candidate_row.data:
         candidate = candidate_row.data
     else:
         insert_result = (
@@ -311,6 +311,32 @@ async def voice_complete(interview_id: str, body: VoiceCompleteRequest):
 async def elevenlabs_webhook(payload: ElevenLabsWebhookPayload):
     result = await elevenlabs_service.process_voice_webhook(payload.model_dump())
     return result
+
+
+# ── GET /{id}/report ──────────────────────────────────────────────────────────
+
+@router.get("/{interview_id}/report")
+async def get_interview_report(interview_id: str):
+    db = get_supabase()
+    row = (
+        db.table("interviews")
+        .select("status")
+        .eq("id", interview_id)
+        .single()
+        .execute()
+    )
+    if not row.data:
+        raise HTTPException(status_code=404, detail="Interview not found")
+
+    try:
+        report = await scoring_service.generate_report(interview_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except Exception:
+        logger.exception("Report generation error for interview=%s", interview_id)
+        raise HTTPException(status_code=500, detail="Report generation failed")
+
+    return report
 
 
 # ── GET /{id} ─────────────────────────────────────────────────────────────────

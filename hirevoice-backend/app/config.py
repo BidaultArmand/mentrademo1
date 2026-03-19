@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str
     elevenlabs_api_key: str
     elevenlabs_agent_id: str
+    jwt_secret: str = ""  # falls back to supabase_service_key if empty
 
     # Scoring thresholds
     screening_pass_threshold: int = 60  # minimum score to proceed to voice

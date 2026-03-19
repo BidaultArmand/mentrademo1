@@ -28,19 +28,29 @@ export function VoiceInterview({
   const [phase, setPhase] = useState<Phase>("ready");
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [conversationId, setConversationId] = useState<string>("");
+  const conversationIdRef = useRef<string>("");
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Ref to track phase inside callbacks (avoids stale closures)
+  const phaseRef = useRef<Phase>("ready");
+
+  const updatePhase = useCallback((next: Phase) => {
+    phaseRef.current = next;
+    setPhase(next);
+  }, []);
 
   // ElevenLabs conversation hook
   const conversation = useConversation({
     onConnect: () => {
-      setPhase("active");
+      updatePhase("active");
       startTimer();
     },
     onDisconnect: () => {
       stopTimer();
-      if (phase !== "error") {
-        setPhase("ended");
+      if (phaseRef.current !== "error") {
+        updatePhase("ended");
+        if (conversationIdRef.current) {
+          onComplete(conversationIdRef.current);
+        }
       }
     },
     onError: (error: string | Error) => {
@@ -52,7 +62,7 @@ export function VoiceInterview({
       } else {
         setErrorMessage("La connexion a été interrompue. Veuillez réessayer.");
       }
-      setPhase("error");
+      updatePhase("error");
     },
   });
 
@@ -78,22 +88,15 @@ export function VoiceInterview({
 
   // Auto-end after 5 min (safety net)
   useEffect(() => {
-    if (elapsedSeconds >= 300 && phase === "active") {
+    if (elapsedSeconds >= 300 && phaseRef.current === "active") {
       handleEnd();
     }
-  }, [elapsedSeconds, phase]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Notify parent when ended
-  useEffect(() => {
-    if (phase === "ended" && conversationId) {
-      onComplete(conversationId);
-    }
-  }, [phase, conversationId, onComplete]);
+  }, [elapsedSeconds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Actions ──────────────────────────────────────────────────────────────────
 
   const handlePermissionGranted = useCallback(async () => {
-    setPhase("connecting");
+    updatePhase("connecting");
     try {
       const candidateContext = `Le candidat s'appelle ${candidateName}. Interview ID: ${interviewId}. Utilise son prénom pour personnaliser la conversation.`;
 
@@ -115,31 +118,29 @@ export function VoiceInterview({
             },
           };
 
-      const result = await conversation.startSession(sessionConfig as Parameters<typeof conversation.startSession>[0]);
-      // ElevenLabs SDK returns the conversation ID from startSession
-      if (result && typeof result === "object" && "conversationId" in result) {
-        setConversationId((result as { conversationId: string }).conversationId);
+      // ElevenLabs SDK returns the conversation ID as a string from startSession
+      const conversationId = await conversation.startSession(sessionConfig as Parameters<typeof conversation.startSession>[0]);
+      if (conversationId && typeof conversationId === "string") {
+        conversationIdRef.current = conversationId;
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erreur de connexion";
       setErrorMessage(`Impossible de démarrer la session : ${msg}`);
-      setPhase("error");
+      updatePhase("error");
     }
-  }, [conversation, candidateName, interviewId, agentId, signedUrl]);
+  }, [conversation, candidateName, interviewId, agentId, signedUrl, updatePhase]);
 
   const handleStart = useCallback(() => {
-    setPhase("permission");
-  }, []);
+    updatePhase("permission");
+  }, [updatePhase]);
 
   const handleEnd = useCallback(async () => {
     try {
       await conversation.endSession();
     } catch {
-      // endSession may throw if already disconnected — ignore
+      // endSession may throw if already disconnected — onDisconnect will handle cleanup
     }
-    stopTimer();
-    setPhase("ended");
-  }, [conversation, stopTimer]);
+  }, [conversation]);
 
   // ── Render ───────────────────────────────────────────────────────────────────
 
@@ -166,7 +167,7 @@ export function VoiceInterview({
       {phase === "error" && (
         <ErrorScreen
           message={errorMessage}
-          onRetry={() => setPhase("ready")}
+          onRetry={() => updatePhase("ready")}
         />
       )}
     </div>

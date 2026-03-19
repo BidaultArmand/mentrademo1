@@ -68,29 +68,17 @@ async def get_signed_url(interview_id: str) -> str:
     )
 
     # ── Call ElevenLabs API ───────────────────────────────────────────────
-    headers = {
-        "xi-api-key": settings.elevenlabs_api_key,
-        "Content-Type": "application/json",
-    }
-
-    payload = {
-        "agent_id": settings.elevenlabs_agent_id,
-        "conversation_config_override": {
-            "agent": {
-                "prompt": {
-                    "prompt": prompt_override,
-                },
-                "first_message": first_message,
-            }
-        },
-    }
+    # Note: prompt_override and first_message are built above for context.
+    # ElevenLabs get-signed-url only supports GET — overrides are sent by
+    # the frontend SDK via startSession({ signedUrl, overrides: {...} }).
+    headers = {"xi-api-key": settings.elevenlabs_api_key}
 
     logger.info("Requesting ElevenLabs signed URL for interview=%s", interview_id)
     async with httpx.AsyncClient(timeout=15.0) as client_http:
-        response = await client_http.post(
-            f"{ELEVENLABS_BASE_URL}/convai/conversation/get_signed_url",
+        response = await client_http.get(
+            f"{ELEVENLABS_BASE_URL}/convai/conversation/get-signed-url",
             headers=headers,
-            json=payload,
+            params={"agent_id": settings.elevenlabs_agent_id},
         )
         response.raise_for_status()
         data = response.json()

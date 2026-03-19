@@ -27,7 +27,7 @@ async def get_dashboard(company_id: str):
             "candidates(id, email, full_name, phone), "
             "interview_configs(id, job_title, company_id)"
         )
-        .order("total_score", desc=True, nulls_first=False)
+        .order("total_score", desc=True)
         .execute()
     )
 
